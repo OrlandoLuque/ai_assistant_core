@@ -38,3 +38,23 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util"] }
 name = "ai_serve"
 path = "src/bin/ai_serve.rs"
 required-features = ["serve"]
+
+[[example]]
+name = "cli_test"
+path = "examples/cli_test.rs"
+required-features = ["serve", "nat"]
+
+[[example]]
+name = "cli_test_ollama"
+path = "examples/cli_test_ollama.rs"
+required-features = ["serve", "nat"]
+
+[[example]]
+name = "serve_model"
+path = "examples/serve_model.rs"
+required-features = ["serve"]
+
+[[example]]
+name = "serve_with_nat"
+path = "examples/serve_with_nat.rs"
+required-features = ["serve", "nat"]
