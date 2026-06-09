@@ -1,0 +1,138 @@
+# cargo-deny configuration for ai_assistant_core
+#
+# Enforces docs/LICENSING.md automatically.
+# Run locally:  cargo deny check
+# In CI: see .github/workflows/deny.yml (when created)
+#
+# Schema docs: https://embarkstudios.github.io/cargo-deny/
+
+# ---------------------------------------------------------------------------
+# [graph] — which targets and features to evaluate
+# ---------------------------------------------------------------------------
+[graph]
+# Check the dependency graph as it appears on the major desktop/server targets.
+# Add embedded/wasm here if/when the core grows support for them.
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+    "aarch64-unknown-linux-gnu",
+]
+# Evaluate with every feature combination we ship. If a feature gets added,
+# also add it here so its transitive deps are audited.
+all-features = true
+
+[output]
+feature-depth = 1
+
+# ---------------------------------------------------------------------------
+# [advisories] — vulnerability and maintenance status
+# ---------------------------------------------------------------------------
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "deny"
+ignore = [
+    # Format: "RUSTSEC-YYYY-NNNN", # reason and review date
+    # Add only with explicit justification; revisit periodically.
+]
+
+# ---------------------------------------------------------------------------
+# [licenses] — the core of the LICENSING.md enforcement
+# ---------------------------------------------------------------------------
+[licenses]
+# Confidence threshold for the license detector. 0.8 is the upstream default;
+# higher is stricter. We don't go higher because some crates have nonstandard
+# formatting in their LICENSE files.
+confidence-threshold = 0.8
+
+# Whitelist. Anything not in this list is rejected.
+# Keep this ALIGNED with docs/LICENSING.md § Allowed licenses.
+# Only licenses actually present in the current dep graph are listed here.
+# Add new entries as new deps appear (cargo-deny tells you which is missing).
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",  # toolchain crates
+    "BSD-3-Clause",
+    "Unicode-3.0",                     # unicode-ident
+]
+# Compatible licenses also acceptable under LICENSING.md but not currently in
+# the graph (add when a dep introduces them):
+#   BSD-2-Clause, ISC, MPL-2.0, Zlib, CC0-1.0, Unicode-DFS-2016, OpenSSL
+
+# Belt-and-braces: even if a license slipped through detection,
+# these are HARD bans. Listed in docs/LICENSING.md § Forbidden.
+# `cargo deny` doesn't actually have a "deny" list separate from the allow list
+# (allow is a whitelist, anything else fails), but documenting them here as
+# review notes keeps the rationale next to the config.
+#
+# Forbidden (and why):
+#   GPL-*          — strong copyleft, contaminates linking
+#   AGPL-*         — network copyleft, kills SaaS reuse
+#   SSPL-*         — non-OSI; hyperscaler tax masquerading as OSS
+#   BUSL-*         — time-delayed proprietary
+#   FSL-*          — same family as BUSL
+#   PolyForm-*     — non-OSI source-available (this is what the SIBLING uses)
+#   CC-BY-NC-*     — non-commercial restriction
+#   EUPL-*         — copyleft, not aligned with MIT/Apache strategy
+
+# Per-crate license overrides — use ONLY when a crate's license metadata is
+# wrong or missing (rare). Each entry must justify itself in a comment.
+#
+# (None active. If `ring` enters the graph via rustls, add a clarify rule for it.)
+
+# Crates with private/proprietary licenses (none in this project).
+# [[licenses.exceptions]]
+# crate = "example-crate"
+# allow = ["NonStandard-License"]
+
+# ---------------------------------------------------------------------------
+# [bans] — duplicate-version detection, wildcard versions, crate denylist
+# ---------------------------------------------------------------------------
+[bans]
+# Warn on duplicate versions in the graph (e.g., two `hashbrown`s). Common in
+# practice — deny only when we're ready to enforce minimum-version unification.
+multiple-versions = "warn"
+# Wildcard versions in our own Cargo.toml. Forbid: they break reproducibility.
+wildcards = "deny"
+# Highlight when the same crate is pulled both as registry and as git.
+highlight = "all"
+
+# Crates we never want anywhere in the tree, even transitively.
+deny = [
+    # Example pattern (none active yet):
+    # { crate = "openssl",   reason = "prefer rustls — keeps the build pure-Rust" },
+]
+
+# If you ever need two different versions of the same crate on purpose,
+# document it here so the duplicate warning becomes silent for that pair.
+skip = [
+    # { crate = "windows-sys", reason = "tokio + tower-http disagree on minor version" },
+]
+
+# Skip the entire subtree of a crate (for license & ban checks).
+# Use sparingly — masks problems.
+skip-tree = []
+
+# ---------------------------------------------------------------------------
+# [sources] — where deps can come from
+# ---------------------------------------------------------------------------
+[sources]
+# Block deps from registries other than crates.io.
+unknown-registry = "deny"
+# Block git deps unless explicitly allow-listed below.
+# Git deps break reproducibility and license auditability — keep them out of
+# anything that ships under NGI funding.
+unknown-git = "deny"
+
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+[sources.allow-org]
+# Allow all repos from these GitHub orgs (only if absolutely necessary).
+# Leave empty.
+github = []
+gitlab = []
+bitbucket = []

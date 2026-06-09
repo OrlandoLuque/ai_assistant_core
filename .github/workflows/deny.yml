@@ -1,0 +1,28 @@
+name: cargo-deny
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    # Weekly run catches new advisories landing in RUSTSEC even when nothing changes.
+    - cron: '17 7 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-deny:
+    name: cargo deny check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --all-features
+          # Pin the cargo-deny version so a new release doesn't surprise us.
+          # Bump deliberately when updating deny.toml.
+          rust-version: stable
