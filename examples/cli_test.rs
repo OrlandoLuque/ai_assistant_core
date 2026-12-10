@@ -8,11 +8,11 @@
 //!   * `Message::system / user / assistant`, `Role`
 //!   * `detect()` auto-discovery (via OLLAMA_HOST + LM_STUDIO_URL env vars)
 //!   * `ProviderServiceBuilder` / `serve::quick` HTTP server, including:
-//!         - `/health`
-//!         - `/v1/models`
-//!         - `/v1/chat/completions` (non-streaming)
-//!         - `/v1/chat/completions` (streaming via SSE)
-//!         - bearer-token auth (401 vs 200)
+//!     - `/health`
+//!     - `/v1/models`
+//!     - `/v1/chat/completions` (non-streaming)
+//!     - `/v1/chat/completions` (streaming via SSE)
+//!     - bearer-token auth (401 vs 200)
 //!   * `NatConfig::default()` introspection (mapping is best-effort, not asserted)
 //!
 //! Run:
@@ -79,7 +79,7 @@ async fn start_mock_ollama() -> u16 {
                         .to_string();
 
                     if streaming {
-                        let chunks = vec![
+                        let chunks = [
                             r#"{"message":{"content":"Hello"},"done":false}"#.to_string(),
                             r#"{"message":{"content":", "},"done":false}"#.to_string(),
                             r#"{"message":{"content":"world!"},"done":false}"#.to_string(),
@@ -139,7 +139,7 @@ async fn start_mock_openai() -> u16 {
                     let streaming = body.get("stream").and_then(|s| s.as_bool()).unwrap_or(false);
                     if streaming {
                         // SSE-formatted chunks
-                        let lines = vec![
+                        let lines = [
                             r#"data: {"choices":[{"delta":{"content":"Streaming"}}]}"#,
                             r#"data: {"choices":[{"delta":{"content":" via"}}]}"#,
                             r#"data: {"choices":[{"delta":{"content":" OpenAI"}}]}"#,

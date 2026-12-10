@@ -238,7 +238,7 @@ mod tests {
             .route("/api/chat", axum::routing::post(|axum::Json(body): axum::Json<serde_json::Value>| async move {
                 let stream = body.get("stream").and_then(|s| s.as_bool()).unwrap_or(false);
                 if stream {
-                    let chunks = vec![
+                    let chunks = [
                         r#"{"message":{"content":"Hello"},"done":false}"#,
                         r#"{"message":{"content":" world"},"done":false}"#,
                         r#"{"done":true}"#,
@@ -285,8 +285,10 @@ mod tests {
     #[tokio::test]
     async fn test_auth_rejected_without_token() {
         let provider = crate::ollama();
-        let mut config = ServeConfig::default();
-        config.auth_token = Some("secret123".to_string());
+        let config = ServeConfig {
+            auth_token: Some("secret123".to_string()),
+            ..Default::default()
+        };
         let app = build_router(provider, &config);
 
         // No auth header → 401
@@ -303,8 +305,10 @@ mod tests {
         let (mock_port, _handle) = start_mock_backend().await;
 
         let provider = crate::ollama_at(&format!("http://127.0.0.1:{}", mock_port));
-        let mut config = ServeConfig::default();
-        config.auth_token = Some("secret123".to_string());
+        let config = ServeConfig {
+            auth_token: Some("secret123".to_string()),
+            ..Default::default()
+        };
         let app = build_router(provider, &config);
 
         let resp = app
@@ -417,8 +421,10 @@ mod tests {
     #[tokio::test]
     async fn test_auth_wrong_token_rejected() {
         let provider = crate::ollama();
-        let mut config = ServeConfig::default();
-        config.auth_token = Some("correct_token".to_string());
+        let config = ServeConfig {
+            auth_token: Some("correct_token".to_string()),
+            ..Default::default()
+        };
         let app = build_router(provider, &config);
 
         let resp = app

@@ -136,8 +136,8 @@ fn stun_discover(server: &str) -> Option<(String, u16)> {
     request[6] = 0xA4;
     request[7] = 0x42; // Magic Cookie
     // Transaction ID: use simple values
-    for i in 8..20 {
-        request[i] = (i as u8).wrapping_mul(7);
+    for (i, byte) in request.iter_mut().enumerate().take(20).skip(8) {
+        *byte = (i as u8).wrapping_mul(7);
     }
 
     socket.send_to(&request, addr).ok()?;
@@ -212,14 +212,13 @@ fn stun_discover(server: &str) -> Option<(String, u16)> {
 /// This is a best-effort implementation — silently returns false on failure.
 async fn upnp_add_mapping(local_port: u16, external_port: u16) -> bool {
     // UPnP SSDP M-SEARCH for Internet Gateway Device
-    let ssdp_request = format!(
-        "M-SEARCH * HTTP/1.1\r\n\
+    let ssdp_request = "M-SEARCH * HTTP/1.1\r\n\
          HOST: 239.255.255.250:1900\r\n\
          MAN: \"ssdp:discover\"\r\n\
          MX: 2\r\n\
          ST: urn:schemas-upnp-org:device:InternetGatewayDevice:1\r\n\
          \r\n"
-    );
+        .to_string();
 
     let socket = match UdpSocket::bind("0.0.0.0:0") {
         Ok(s) => s,

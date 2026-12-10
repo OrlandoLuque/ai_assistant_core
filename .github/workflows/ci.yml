@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  # Until 2026-12-10 nothing here compiled the crate: the only workflow was
+  # cargo-deny, and clippy had quietly collected eight findings (six in the
+  # library and its tests under --all-features, two in an example). Both
+  # feature sets, because the crate's optional code (`serve`, `nat`) only
+  # exists under --all-features.
+  check:
+    name: clippy and tests (${{ matrix.features }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        features: ["", "--all-features"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ci${{ matrix.features }}
+      - name: clippy
+        run: cargo clippy --all-targets ${{ matrix.features }} -- -D warnings
+      - name: tests
+        run: cargo test ${{ matrix.features }}
