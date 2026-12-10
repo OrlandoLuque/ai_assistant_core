@@ -16,13 +16,20 @@ jobs:
   cargo-deny:
     name: cargo deny check
     runs-on: ubuntu-latest
+    # Installed from crates.io rather than run through
+    # `EmbarkStudios/cargo-deny-action`, which builds a Docker image and so
+    # needs Docker Hub to be willing and up. In `ai_assistant` (the same author,
+    # the same tool) that action failed eleven pushes in a day on Docker Hub's
+    # rate limit and then on a 504 --- and a red "cargo-deny" reads as "there is
+    # a vulnerability" whatever the cause. Same tool, same deny.toml, same
+    # checks; only the installation changed (2026-12-10).
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          command: check
-          arguments: --all-features
-          # Pin the cargo-deny version so a new release doesn't surprise us.
-          # Bump deliberately when updating deny.toml.
-          rust-version: stable
+          key: cargo-deny
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked
+      - name: Check advisories, licenses, bans and sources
+        run: cargo deny --all-features check
